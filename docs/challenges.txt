@@ -202,17 +202,6 @@ Take a Camera Picture of an Alien Enemy|1|Daily||250|0063EF89
 Take a Camera Picture of Captain Omega|1|Weekly||1000|0063EF85
 Kill a Creature while Well Fed|10|Daily||250|0063EF8C
 Take a Camera Picture of Captain Alpha|1|Weekly||1000|0063EF88
-Expeditions: Complete a mission in The Pitt|1|Daily|🗺️|250|0064B9B2
-Complete Expeditions Daily Challenges|3|Weekly|🗺️|1000|0064B9B3
-Expeditions: Complete any mission in The Pitt!|1|Weekly|🗺️|1000|0064B9B6
-Expeditions: Complete any Mission!|1|Weekly|🗺️|1000|0064B9B7
-Expeditions: Complete Union Dues in The Pitt!|1|Weekly|🗺️|1000|0064B9B4
-Expeditions: Complete A Refugee's Guide|1|Daily|🗺️|250|0064B9B9
-Expeditions: Complete a Refuge Daily|1|Daily|🗺️|250|0064B9B8
-Expeditions: Complete Code Blue|1|Daily|🗺️|250|0064B9BA
-Expeditions: Complete Recipe for Success|1|Daily|🗺️|250|0064B9BB
-Expeditions: Complete From Ashes to Fire in The Pitt!|1|Weekly|🗺️|1000|0064B9B5
-Expeditions: Complete a Refuge Daily!|1|Weekly|🗺️|1000|0064B9BC
 Complete the "Moonshine Jamboree" Daily Challenge|5|Weekly||1000|00650F59
 Complete the Event: "Eviction Notice"|1|Daily||250|00650F56
 Complete the "Eviction Notice" Daily Challenge|5|Weekly||1000|00650F58
@@ -235,6 +224,17 @@ Kill a Creature while intoxicated by Hard Lemonade|5|Daily||250|00655D2F
 Take a Camera Picture of a Super Mutant|1|Daily||250|00655D2B
 Complete a "Photograph Creature" Daily Challenge|5|Weekly||1000|00655D2E
 Take a Camera Picture of a Super Mutant while intoxicated by Lead Champagne|1|Daily||250|00655D2A
+Expeditions: Complete a mission in The Pitt|1|Daily|🗺️|250|0064B9B2
+Complete Expeditions Daily Challenges|3|Weekly|🗺️|1000|0064B9B3
+Expeditions: Complete any mission in The Pitt!|1|Weekly|🗺️|1000|0064B9B6
+Expeditions: Complete any Mission!|1|Weekly|🗺️|1000|0064B9B7
+Expeditions: Complete Union Dues in The Pitt!|1|Weekly|🗺️|1000|0064B9B4
+Expeditions: Complete A Refugee's Guide|1|Daily|🗺️|250|0064B9B9
+Expeditions: Complete a Refuge Daily|1|Daily|🗺️|250|0064B9B8
+Expeditions: Complete Code Blue|1|Daily|🗺️|250|0064B9BA
+Expeditions: Complete Recipe for Success|1|Daily|🗺️|250|0064B9BB
+Expeditions: Complete From Ashes to Fire in The Pitt!|1|Weekly|🗺️|1000|0064B9B5
+Expeditions: Complete a Refuge Daily!|1|Weekly|🗺️|1000|0064B9BC
 Complete an encounter at the Whitespring Refuge|1|Daily||250|006648F0
 Destroy a Robot with an Auto Axe|10|Daily||250|006648E4
 Expeditions: Complete any mission in the Pitt while wearing Union Power Armor|1|Weekly|🗺️|1000|006648F1
@@ -394,6 +394,35 @@ Drink Nuka-Twist|5|Weekly||1000|00682914
 Drink Nuka-Twist|2|Daily||250|00682913
 Build a Decoration in a Shelter in Free Cam|5|Daily||250|0068290F
 Build Anything in a Shelter in Free Cam|10|Daily||250|00682915
+Eat a Cobbler, which is not a Pie.|1|Daily||250|0068D9AB
+Epic - Craft a Grenade, Mine, or Thrown Weapon|10|Daily||400|0069029F
+Epic - Collect a Magazine|1|Daily||400|00690297
+Epic - Kill Super Mutants with a Shotgun|5|Daily||400|00690293
+Epic - Kill Glowing Trogs|3|Daily||400|00690292
+Epic - Scrap junk to produce Ballistic Fiber|5|Daily||400|0069029E
+Epic - Rank up a Perk Card|3|Daily||400|006902AC
+Epic - Collect Caps|400|Daily||400|00690296
+Epic - Pick a Lock|3|Daily||400|006902AA
+Epic - Scrap a Board Game|2|Daily||400|0069029C
+Epic - Take a Camera Picture of a Hermit Crab|1|Daily||400|006902A8
+Epic - Build a Turret or Trap in a Workshop or C.A.M.P. in Free Cam|6|Daily||400|006902A0
+Epic - Take a Camera Picture of a Honey Beast|1|Daily||400|006902A6
+Epic - Drink Nuka-Cola|6|Daily||400|0069029A
+Epic - Build a Heavy machinegun turret in a Workshop or C.A.M.P.|5|Daily||400|006902A4
+Epic - Destroy a Robot with a Blunt Weapon|5|Daily||400|00690294
+Epic - Build a Decoration in a Shelter|10|Daily||400|006902A2
+Epic - Collect a Bobblehead|1|Daily||400|00690298
+Epic - Claim a Workshop|3|Daily||400|006902A1
+Epic - Read a Magazine|1|Daily||400|006902AD
+Epic - Scrap Pre-War Money|10|Daily||400|0069029D
+Epic - Take a Camera Picture of a Power Armored Blood Eagle|1|Daily||400|006902A9
+Epic - Kill a Mole Miner with Automatic Weapons|5|Daily||400|00690295
+Epic - Take a Camera Picture of a Super Mutant Behemoth|1|Daily||400|006902A5
+Epic - Consume Radscorpion Meat|3|Daily||400|00690299
+Epic - Plant a Crop in a Workshop or C.A.M.P.|16|Daily||400|006902A3
+Epic - Hack a Terminal|3|Daily||400|006902AB
+Epic - Mod a Weapon|5|Daily||400|0069029B
+Epic - Take a Camera Picture of a Mirelurk King|1|Daily||400|006902A7
 Deal a Critical Hit to an Enemy using Automatic Weapons in VATS|5|Daily||250|0068AA6D
 Collect Pre-war Food|20|Weekly||1000|0068AA5D
 Kill Cultists with a Shotgun|5|Daily||250|0068AA55
@@ -456,35 +485,6 @@ St Patrick's Day: Take Photos of Green Creatures|3|Event||1000|0068DE11
 Take a Picture of a Super Mutant|1|Event|||0068DE12
 Take a Picture of a Radtoad|1|Event|||0068DE13
 Take a Picture of a Floater Gnasher|1|Event|||0068DE14
-Eat a Cobbler, which is not a Pie.|1|Daily||250|0068D9AB
-Epic - Craft a Grenade, Mine, or Thrown Weapon|10|Daily||400|0069029F
-Epic - Collect a Magazine|1|Daily||400|00690297
-Epic - Kill Super Mutants with a Shotgun|5|Daily||400|00690293
-Epic - Kill Glowing Trogs|3|Daily||400|00690292
-Epic - Scrap junk to produce Ballistic Fiber|5|Daily||400|0069029E
-Epic - Rank up a Perk Card|3|Daily||400|006902AC
-Epic - Collect Caps|400|Daily||400|00690296
-Epic - Pick a Lock|3|Daily||400|006902AA
-Epic - Scrap a Board Game|2|Daily||400|0069029C
-Epic - Take a Camera Picture of a Hermit Crab|1|Daily||400|006902A8
-Epic - Build a Turret or Trap in a Workshop or C.A.M.P. in Free Cam|6|Daily||400|006902A0
-Epic - Take a Camera Picture of a Honey Beast|1|Daily||400|006902A6
-Epic - Drink Nuka-Cola|6|Daily||400|0069029A
-Epic - Build a Heavy machinegun turret in a Workshop or C.A.M.P.|5|Daily||400|006902A4
-Epic - Destroy a Robot with a Blunt Weapon|5|Daily||400|00690294
-Epic - Build a Decoration in a Shelter|10|Daily||400|006902A2
-Epic - Collect a Bobblehead|1|Daily||400|00690298
-Epic - Claim a Workshop|3|Daily||400|006902A1
-Epic - Read a Magazine|1|Daily||400|006902AD
-Epic - Scrap Pre-War Money|10|Daily||400|0069029D
-Epic - Take a Camera Picture of a Power Armored Blood Eagle|1|Daily||400|006902A9
-Epic - Kill a Mole Miner with Automatic Weapons|5|Daily||400|00690295
-Epic - Take a Camera Picture of a Super Mutant Behemoth|1|Daily||400|006902A5
-Epic - Consume Radscorpion Meat|3|Daily||400|00690299
-Epic - Plant a Crop in a Workshop or C.A.M.P.|16|Daily||400|006902A3
-Epic - Hack a Terminal|3|Daily||400|006902AB
-Epic - Mod a Weapon|5|Daily||400|0069029B
-Epic - Take a Camera Picture of a Mirelurk King|1|Daily||400|006902A7
 Kill Radstags during The Mothman Equinox event|5|Daily||250|0069226A
 Sell Mirelurk Queen Steak to an NPC vendor|1|Weekly||1000|00692266
 Sell Ribeye Steak to an NPC vendor|1|Daily||250|00692262
@@ -962,6 +962,8 @@ Eat a block of Vegetarian Ham|1|Daily||250|008F6BC9
 Eat a tin of Cram|1|Daily||250|008F6BCC
 Eat a box of Sugar Bombs|1|Daily||250|008F7600
 Travel on foot (KM)|50|Weekly||1000|008F7696
+Harvest a Pumpkin|5|Daily||250|0091E72F
+Destroy a Car|30|Weekly||1000|0091E72A
 Kill a Pint-Sized Phantom during a Daily Operation while on a Team!|30|Weekly||1000|0092B30C
 Kill a Pint-Sized Phantom during a Daily Operation while on a Team!|10|Daily||250|0092B306
 Kill a Pint-Sized Phantom during a Daily Operation!|10|Daily||250|0092B302
@@ -988,5 +990,49 @@ Kill an Uninvited Pint-Sized Phantom|1|Weekly||1000|0092B312
 Kill a Pint-Sized Phantom while on a Team and wearing a Costume|5|Daily||250|0092B314
 Kill an Enemy with a Shovel during the "Disturbed Grave" Quest while on a Team|6|Daily||250|0092B308
 Kill an Enemy with a Sharp or Piercing Weapon during a Head Hunt|18|Weekly||1000|0092B318
+Collect a Toy|10|Daily||250|0093A9DA
 Build a Trap in a Workshop or C.A.M.P.|5|Daily||250|0093742B
 Epic - Take a Photomode Picture of a Power Armored Blood Eagle|1|Daily||400|0093742C
+Epic - Collect a Beer Bottle|50|Weekly||1000|00941A1C
+Kill a Chicken or Thrasher|25|Weekly||1000|00941A1D
+Kill an Enemy while under the effects of Bubblegum|7|Daily||250|00941A1E
+Kill a Chicken or Thrasher|5|Daily||250|00941A1F
+Collect Salt or Pepper|5|Daily||250|00941A27
+Collect a Beer Bottle|30|Weekly||1000|00941A20
+Cook Chicken Noodle Soup|1|Daily||250|00941A21
+Cook Poached Angler|1|Daily||250|00941A22
+Collect an Abraxo Cleaner|10|Daily||250|00941A23
+Epic - Collect a Toy|50|Weekly||1000|00941A24
+Launch a Nuke|1|Weekly||1000|00941A25
+Epic - Kill an Enemy while under the effects of Bubblegum|18|Daily||400|00941A26
+Collect Sugar or Spices|5|Daily||250|00941A28
+Collect a Toy|30|Weekly||1000|00941A1B
+Epic - Travel on foot with any Pet (KM)|40|Weekly||1500|0094F850
+Heal your Pet|2|Daily||250|0094F848
+Have your Pet deal damage to an Enemy|250|Daily||250|0094F844
+Epic - Travel on foot with any Pet (KM)|16|Daily||400|0094F842
+Epic - Have your Pet kill an Enemy|10|Daily||400|0094F841
+Gain XP with your Pet|7000|Weekly||1000|0094F851
+Epic - Gain XP with your Pet|12000|Weekly||1500|0094F852
+Give a Command to your World Pet|3|Daily||250|0094F849
+Epic - Have your Pet deal damage to an Enemy|1000|Weekly||1500|0094F853
+Epic - Have your Pet kill an Enemy|25|Weekly||1500|0094F854
+Travel on foot with any Pet (KM)|10|Daily||250|0094F84A
+Epic - Have your Pet deal damage to an Enemy|1000|Daily||400|0094F845
+Use an Emote while your Pet is deployed|1|Daily||250|0094F855
+Gain XP with your Pet|2500|Daily||250|0094F84B
+Have your Pet kill an Enemy|5|Daily||250|0094F846
+Complete an Event or Activity with any Pet|1|Daily||250|0094F843
+Have your Pet kill an Enemy|15|Weekly||1000|0094F84D
+Have your Pet deal damage to an Enemy|600|Weekly||1000|0094F84E
+Epic - Gain XP with your Pet|5000|Daily||400|0094F847
+Travel on foot with any Pet (KM)|25|Weekly||1000|0094F84F
+Complete the Event: "Fasnacht Day" with any Pet|1|Daily||250|0095B54C
+Kill a Cultist with any Pet during "The Mothman Equinox" Event|20|Weekly||1000|0095B553
+Complete the Event: "The Mothman Equinox" with any Pet|5|Weekly||1000|0095B551
+Kill a Cultist with any Pet during "The Mothman Equinox" Event|8|Daily||250|0095B54F
+Kill a Festive Scorched with any Pet|6|Daily||250|0095B54D
+Complete the Event: "Fasnacht Day" with any Pet|5|Weekly||1000|0095B554
+Complete the Event: "The Mothman Equinox" with any Pet|1|Daily||250|0095B550
+Kill a Super Mutant During "Fasnacht Day" with any Pet|20|Weekly||1000|0095B552
+Kill a Super Mutant During "Fasnacht Day" with any Pet|8|Daily||250|0095B54E
