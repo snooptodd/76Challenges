@@ -8,7 +8,6 @@
 </head>
 <body>
 <h1>Fallout 76 Challenges</h1>
-<div id="authControls" style="text-align:right;margin-bottom:8px;"></div>
 <div id="Datalists">
     <datalist id="Daily"></datalist>
     <datalist id="Weekly"></datalist>
@@ -22,7 +21,7 @@
     <div id="challenges"></div>
     <div id="atomicShop"></div>
     <div id="currentEvents"></div>
-    <div id="fishing"><p><h2>Fishing</h2></p>
+    <div id="fishing"><h2>Fishing</h2>
         <div id="axolotl"></div>
         <div id="seasonalFish"></div>
     </div>
@@ -39,179 +38,8 @@
 </div>
 
 <script>
-// Google API client configuration and helper functions
-const GAPI_CLIENT_ID = '1003932562826-to5gbs5u7flo1jik55mijep1h2tpv2k3.apps.googleusercontent.com';
+// Google Calendar API key (calendars are read-only/public)
 const GAPI_API_KEY = 'AIzaSyD2wJYJTZjm-cEFIFJa3zu3oZIQxVREiw4';
-const GAPI_DISCOVERY_DOCS = ['https://www.googleapis.com/discovery/v1/apis/calendar/v3/rest'];
-const GAPI_SCOPES = 'https://www.googleapis.com/auth/calendar.readonly';
-let gapiInitialized = false;
-function loadGapiScript() {
-    return new Promise((resolve, reject) => {
-        if (window.gapi) return resolve(window.gapi);
-        const s = document.createElement('script');
-        s.src = 'https://apis.google.com/js/api.js';
-        s.async = true;
-        s.defer = true;
-        s.onload = () => resolve(window.gapi);
-        s.onerror = reject;
-        document.head.appendChild(s);
-    });
-}
-
-async function loadGisScript() {
-    return new Promise((resolve, reject) => {
-        if (window.google && window.google.accounts && window.google.accounts.oauth2) return resolve(window.google);
-        const s = document.createElement('script');
-        s.src = 'https://accounts.google.com/gsi/client';
-        s.async = true;
-        s.defer = true;
-        s.onload = () => resolve(window.google);
-        s.onerror = reject;
-        document.head.appendChild(s);
-    });
-}
-
-async function initGoogleClient() {
-    if (gapiInitialized) return window.gapi;
-    // load gapi client & init only the client part (no auth2)
-    await loadGapiScript();
-    await new Promise((resolve) => window.gapi.load('client', resolve));
-    await window.gapi.client.init({ apiKey: GAPI_API_KEY, discoveryDocs: GAPI_DISCOVERY_DOCS });
-    // load GIS and create token client for OAuth
-    await loadGisScript();
-    // create token client that will supply an access token for gapi.client requests
-    window.gisTokenClient = google.accounts.oauth2.initTokenClient({
-        client_id: GAPI_CLIENT_ID,
-        scope: GAPI_SCOPES,
-        callback: (resp) => {
-            if (resp.error) {
-                console.error('GIS token error', resp);
-                return;
-            }
-            // set token for gapi.client usage
-            window.gapi.client.setToken({ access_token: resp.access_token });
-            // optional hook for callers waiting on auth
-            if (typeof window.onGisAuth === 'function') window.onGisAuth(resp);
-            // update any visible auth UI
-            try { if (typeof updateAuthUI === 'function') updateAuthUI(); } catch (e) { /* ignore */ }
-        }
-    });
-    gapiInitialized = true;
-    return window.gapi;
-}
-
-function isAuthorized() {
-    try {
-        const t = window.gapi && window.gapi.client && window.gapi.client.getToken && window.gapi.client.getToken();
-        return !!(t && t.access_token);
-    } catch (e) { return false; }
-}
-
-// Update auth controls UI (status + sign-in/sign-out buttons)
-function updateAuthUI() {
-    const container = document.getElementById('authControls');
-    if (!container) return;
-    container.innerHTML = '';
-    const status = document.createElement('span');
-    status.id = 'authStatus';
-    status.style.marginRight = '8px';
-    status.textContent = isAuthorized() ? 'Signed in' : 'Signed out';
-    container.appendChild(status);
-
-    if (isAuthorized()) {
-        const btn = document.createElement('button');
-        btn.textContent = 'Sign Out';
-        btn.addEventListener('click', async () => { try { await signOut(); } catch (e) { console.error(e); } });
-        container.appendChild(btn);
-    } else {
-        const btn = document.createElement('button');
-        btn.textContent = 'Sign In';
-        btn.addEventListener('click', async () => { try { await signIn(); } catch (e) { console.error(e); } });
-        container.appendChild(btn);
-    }
-}
-
-// Sign-in helper that waits for the GIS callback and resolves when token is available
-// Accepts an optional `onSignedInCallback` which will be called after sign-in completes.
-function signIn(onSignedInCallback) {
-    return new Promise(async (resolve, reject) => {
-        try {
-            await initGoogleClient();
-        } catch (e) {
-            return reject(e);
-        }
-        const existing = window.gapi && window.gapi.client && window.gapi.client.getToken && window.gapi.client.getToken();
-        // setup temporary handler before requesting token to avoid race
-        const timeout = setTimeout(() => {
-            window.onGisAuth = null;
-            reject(new Error('GIS auth timeout'));
-        }, 30000);
-        window.onGisAuth = async (resp) => {
-            clearTimeout(timeout);
-            window.onGisAuth = null;
-            if (resp && resp.error) return reject(resp);
-            try { if (typeof updateAuthUI === 'function') updateAuthUI(); } catch (e) {}
-            // call optional callback after UI update
-            try { if (typeof onSignedInCallback === 'function') onSignedInCallback(resp); } catch (e) { console.error('onSignedInCallback error', e); }
-            try {
-                // after resolving, run any queued post-auth actions asynchronously and in sequence
-                const q = Array.isArray(window.postAuthQueue) ? window.postAuthQueue : [];
-                if (q && q.length) {
-                    // drain by awaiting each action; support async functions that return promises
-                    while (q.length) {
-                        const fn = q.shift();
-                        try {
-                            const result = fn && typeof fn === 'function' ? fn() : null;
-                            if (result && typeof result.then === 'function') {
-                                // await promise-like results
-                                await result;
-                            }
-                        } catch (e) {
-                            console.error('postAuth action error', e);
-                        }
-                    }
-                }
-                window.postAuthQueue = [];
-            } catch (e) { console.error('postAuth queue run error', e); }
-            resolve(resp);
-        };
-        try {
-            window.gisTokenClient.requestAccessToken({ prompt: existing ? '' : 'consent' });
-        } catch (err) {
-            clearTimeout(timeout);
-            window.onGisAuth = null;
-            reject(err);
-        }
-    });
-}
-
-// Sign out and revoke token (if present)
-async function signOut() {
-    try {
-        const t = window.gapi && window.gapi.client && window.gapi.client.getToken && window.gapi.client.getToken();
-        if (t && t.access_token && window.google && window.google.accounts && window.google.accounts.oauth2) {
-            // revoke via google.accounts.oauth2.revoke
-            await new Promise((resolve) => {
-                try {
-                    google.accounts.oauth2.revoke(t.access_token, () => { resolve(); });
-                } catch (e) { resolve(); }
-            });
-        }
-        if (window.gapi && window.gapi.client && window.gapi.client.setToken) window.gapi.client.setToken('');
-    } catch (e) {
-        console.error('signOut error', e);
-    }
-    try { if (typeof updateAuthUI === 'function') updateAuthUI(); } catch (e) {}
-}
-
-// Post-auth action queue helpers
-window.postAuthQueue = window.postAuthQueue || [];
-function enqueuePostAuthAction(fn) {
-    if (typeof fn === 'function') {
-        window.postAuthQueue = window.postAuthQueue || [];
-        window.postAuthQueue.push(fn);
-    }
-}
 
 // Helper: format an event end date as dMonYYYY (e.g. 3Nov1999)
 function formatEndDate(end) {
@@ -330,9 +158,11 @@ function axolotlRotation() {
         {name: 'Speckled Axolotl', regions: 'Cranberry Bog & Forest'},
         {name: 'Stone Axolotl', regions: 'Toxic Valley & Ash Heap'}
     ];
-    function firstTuesday(month) { const date = new Date(year, month, 1); while (date.getDay() !== 2) { date.setDate(date.getDate() + 1); } return date; }
+    function firstTuesday(month, yr = year) { const date = new Date(yr, month, 1); while (date.getDay() !== 2) { date.setDate(date.getDate() + 1); } return date; }
     let currentIndex = 0; for (let i = 11; i >= 0; i--) { if (now >= firstTuesday(i)) { currentIndex = i; break; } }
-    const currentAxolotl = axolotlMap[currentIndex]; const nextChangeDate = firstTuesday((currentIndex + 1) % 12);
+    const nextMonth = (currentIndex + 1) % 12;
+    const nextYear = nextMonth === 0 ? year + 1 : year;
+    const currentAxolotl = axolotlMap[currentIndex]; const nextChangeDate = firstTuesday(nextMonth, nextYear);
     // write into the existing axolotl div if present, otherwise create and append
     let container = document.getElementById('axolotl');
     if (!container) {
@@ -370,16 +200,16 @@ function seasonalFish() {    // Implementation for seasonal fish
         // eventType: 0=vernal, 1=summer, 2=autumnal, 3=winter
         const lookup = {
             // YYYY: { vernal: 'YYYY-MM-DD', summer: 'YYYY-MM-DD', autumnal: 'YYYY-MM-DD', winter: 'YYYY-MM-DD' }
-            2026: { vernal: '2026-03-20 12:00:00', summer: '2026-06-21 12:00:00', autumnal: '2026-09-22 12:00:00', winter: '2026-12-21 12:00:00' },
-            2027: { vernal: '2027-03-20 12:00:00', summer: '2027-06-21 12:00:00', autumnal: '2027-09-23 12:00:00', winter: '2027-12-21 12:00:00' },
-            2028: { vernal: '2028-03-20 12:00:00', summer: '2028-06-20 12:00:00', autumnal: '2028-09-22 12:00:00', winter: '2028-12-21 12:00:00' },
-            2029: { vernal: '2029-03-20 12:00:00', summer: '2029-06-21 12:00:00', autumnal: '2029-09-23 12:00:00', winter: '2029-12-21 12:00:00' },
-            2030: { vernal: '2030-03-20 12:00:00', summer: '2030-06-21 12:00:00', autumnal: '2030-09-23 12:00:00', winter: '2030-12-21 12:00:00' },
-            2031: { vernal: '2031-03-20 12:00:00', summer: '2031-06-21 12:00:00', autumnal: '2031-09-23 12:00:00', winter: '2031-12-21 12:00:00' },
-            2032: { vernal: '2032-03-20 12:00:00', summer: '2032-06-20 12:00:00', autumnal: '2032-09-22 12:00:00', winter: '2032-12-21 12:00:00' },
-            2033: { vernal: '2033-03-20 12:00:00', summer: '2033-06-21 12:00:00', autumnal: '2033-09-23 12:00:00', winter: '2033-12-21 12:00:00' },
-            2034: { vernal: '2034-03-20 12:00:00', summer: '2034-06-21 12:00:00', autumnal: '2034-09-23 12:00:00', winter: '2034-12-21 12:00:00' },
-            2035: { vernal: '2035-03-20 12:00:00', summer: '2035-06-21 12:00:00', autumnal: '2035-09-23 12:00:00', winter: '2035-12-21 12:00:00' }
+            2026: { vernal: '2026-03-20T12:00:00', summer: '2026-06-21T12:00:00', autumnal: '2026-09-22T12:00:00', winter: '2026-12-21T12:00:00' },
+            2027: { vernal: '2027-03-20T12:00:00', summer: '2027-06-21T12:00:00', autumnal: '2027-09-23T12:00:00', winter: '2027-12-21T12:00:00' },
+            2028: { vernal: '2028-03-20T12:00:00', summer: '2028-06-20T12:00:00', autumnal: '2028-09-22T12:00:00', winter: '2028-12-21T12:00:00' },
+            2029: { vernal: '2029-03-20T12:00:00', summer: '2029-06-21T12:00:00', autumnal: '2029-09-23T12:00:00', winter: '2029-12-21T12:00:00' },
+            2030: { vernal: '2030-03-20T12:00:00', summer: '2030-06-21T12:00:00', autumnal: '2030-09-23T12:00:00', winter: '2030-12-21T12:00:00' },
+            2031: { vernal: '2031-03-20T12:00:00', summer: '2031-06-21T12:00:00', autumnal: '2031-09-23T12:00:00', winter: '2031-12-21T12:00:00' },
+            2032: { vernal: '2032-03-20T12:00:00', summer: '2032-06-20T12:00:00', autumnal: '2032-09-22T12:00:00', winter: '2032-12-21T12:00:00' },
+            2033: { vernal: '2033-03-20T12:00:00', summer: '2033-06-21T12:00:00', autumnal: '2033-09-23T12:00:00', winter: '2033-12-21T12:00:00' },
+            2034: { vernal: '2034-03-20T12:00:00', summer: '2034-06-21T12:00:00', autumnal: '2034-09-23T12:00:00', winter: '2034-12-21T12:00:00' },
+            2035: { vernal: '2035-03-20T12:00:00', summer: '2035-06-21T12:00:00', autumnal: '2035-09-23T12:00:00', winter: '2035-12-21T12:00:00' }
         };
 
         if (lookup[year]) {
@@ -449,7 +279,9 @@ function seasonalFish() {    // Implementation for seasonal fish
         if (now >= rotationDate) {
             currentFish = fishSeasons[i];
             const nextIndex = (i + 1) % fishSeasons.length;
-            nextChangeDate = firstTuesdayAfter(fishSeasons[nextIndex].equinox);
+            // when rolling from winter (Dec) to spring (Mar), use next year
+            const nextYear = nextIndex === 0 ? year + 1 : year;
+            nextChangeDate = firstTuesdayAfter(getEquinoxSolstice(nextYear, nextIndex));
         }
     }
     
@@ -523,7 +355,7 @@ async function minervaStatus() {
         // sort inventory alphabetically by item name
         inventory.sort((a,b) => a.item.localeCompare(b.item));
         inventory.forEach(item => { 
-            if (currentLists.includes(item.list)) { 
+            if (currentLists.map(v => String(parseInt(v, 10))).includes(String(parseInt(item.list, 10)))) { 
                 const discounted = Math.round(item.cost * 0.75); 
                 const li = document.createElement('li'); 
                 li.textContent = `${item.item} (${discounted} gold)`; 
@@ -620,10 +452,14 @@ async function atomicShop() {
 
         // time window still used for API queries (today -> +0 days)
         // timeMin is today at 12:00:00 to avoid timezone issues (i hope) 
-        const timeMin = new Date(now.getFullYear(), now.getMonth(), now.getDate(),12,0,0,0,0).toISOString();
-        //timeMin is timeMin + 1hr 
-        // const timeMax = new Date(now.getTime() + 0 * 24 * 60 * 60 * 1000).toISOString();
-        const timeMax = new Date(now.getFullYear(), now.getMonth(), now.getDate(),13,0,0,0,0).toISOString();
+        // Game day/reset is 12:00 Eastern; convert that wall time to UTC so
+        // the result is correct in any browser time zone.
+        const etNow = new Date(now.toLocaleString('en-US', { timeZone: 'America/New_York' }));
+        const etNoonWall = new Date(etNow.getFullYear(), etNow.getMonth(), etNow.getDate(), 12, 0, 0);
+        const etOffsetMs = now.getTime() - etNow.getTime();
+        const etNoon = new Date(etNoonWall.getTime() + etOffsetMs);
+        const timeMin = etNoon.toISOString();
+        const timeMax = new Date(etNoon.getTime() + 60 * 60 * 1000).toISOString();
 
         let allItems = [];
 
@@ -635,31 +471,11 @@ async function atomicShop() {
             document.getElementById('app').appendChild(container);
         }
         container.innerHTML = '<h2>Atomic Shop</h2>';
-        // Try to initialize gapi client but don't force sign-in here
-        try { await initGoogleClient(); } catch (e) { /* ignore init error and fall back */ }
-
-        // Use a safe authorization check; do not rely on gapi.auth2 (not initialized here)
-        if (isAuthorized()) {
-            // use authorized gapi client
-            const response = await window.gapi.client.calendar.events.list({ calendarId: CALENDAR_ID, timeMin, timeMax, singleEvents: true, orderBy: 'startTime' });
-            allItems = Array.isArray(response.result.items) ? response.result.items.filter(i => i.status !== 'cancelled') : [];
-        } else {
-                // Request sign-in via the central authControls UI and re-run atomicShop after sign-in
-                enqueuePostAuthAction(() => { atomicShop(); });
-                try { updateAuthUI(); } catch (e) { /* ignore */ }
-            // fallback to public API key fetch (may fail for private calendar)
-            const url = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(CALENDAR_ID)}/events?key=${GAPI_API_KEY}&timeMin=${encodeURIComponent(timeMin)}&timeMax=${encodeURIComponent(timeMax)}&singleEvents=true&orderBy=startTime`;
-            const res = await fetch(url);
-            if (!res.ok) {
-                // if unauthorized, let user sign in via button
-                if (res.status === 403 || res.status === 401) {
-                    container.innerHTML += '<p>Calendar requires authorization. Please sign in to Google.</p>';
-                }
-                throw new Error(`Calendar fetch failed: ${res.status}`);
-            }
-            const data = await res.json();
-            allItems = Array.isArray(data.items) ? data.items.filter(i => i.status !== 'cancelled') : [];
-        }
+        const url = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(CALENDAR_ID)}/events?key=${GAPI_API_KEY}&timeMin=${encodeURIComponent(timeMin)}&timeMax=${encodeURIComponent(timeMax)}&singleEvents=true&orderBy=startTime`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`Calendar fetch failed: ${res.status}`);
+        const data = await res.json();
+        allItems = Array.isArray(data.items) ? data.items.filter(i => i.status !== 'cancelled') : [];
 
         // helper to format end date as dMonYYYY (e.g. 3Nov1999) — uses top-level `formatEndDate`
 
@@ -723,35 +539,23 @@ async function currentEvents() {
     try {
         const now = new Date();
         // Query window: today only (12 to 13 to avoid timezone issues)
-        const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(),12,0,0,0).toISOString();
-        const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(),13,0,0,0).toISOString();
+        // Game day/reset is 12:00 Eastern; convert that wall time to UTC so
+        // the result is correct in any browser time zone.
+        const etNowC = new Date(now.toLocaleString('en-US', { timeZone: 'America/New_York' }));
+        const etNoonWallC = new Date(etNowC.getFullYear(), etNowC.getMonth(), etNowC.getDate(), 12, 0, 0);
+        const etOffsetMsC = now.getTime() - etNowC.getTime();
+        const etNoonC = new Date(etNoonWallC.getTime() + etOffsetMsC);
+        const startOfToday = etNoonC.toISOString();
+        const endOfToday = new Date(etNoonC.getTime() + 60 * 60 * 1000).toISOString();
         const timeMin = startOfToday;
         const timeMax = endOfToday;
 
-        // ensure gapi is initialized (will load scripts if needed)
-        try { await initGoogleClient(); } catch (e) { /* ignore init errors and fallback */ }
-
         let items = [];
-        if (isAuthorized()) {
-            const resp = await window.gapi.client.calendar.events.list({ calendarId: CALENDAR_ID, timeMin, timeMax, singleEvents: true, orderBy: 'startTime', maxResults: 250 });
-            items = Array.isArray(resp.result.items) ? resp.result.items.filter(i => i.status !== 'cancelled') : [];
-        } else {
-            // ask user to sign in via central UI and re-run currentEvents after sign-in
-            enqueuePostAuthAction(() => { currentEvents(); });
-            try { updateAuthUI(); } catch (e) {}
-            const url = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(CALENDAR_ID)}/events?key=${API_KEY}&timeMin=${encodeURIComponent(timeMin)}&timeMax=${encodeURIComponent(timeMax)}&singleEvents=true&orderBy=startTime&maxResults=250`;
-            const res = await fetch(url);
-            if (!res.ok) {
-                if (res.status === 401 || res.status === 403) {
-                    const container = document.getElementById('currentEvents') || document.getElementById('app');
-                    if (container) container.innerHTML = '<h2>Current Events</h2><p>Calendar requires authorization. Please sign in to Google.</p>';
-                    return;
-                }
-                throw new Error(`Calendar fetch failed: ${res.status}`);
-            }
-            const data = await res.json();
-            items = Array.isArray(data.items) ? data.items.filter(i => i.status !== 'cancelled') : [];
-        }
+        const url = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(CALENDAR_ID)}/events?key=${API_KEY}&timeMin=${encodeURIComponent(timeMin)}&timeMax=${encodeURIComponent(timeMax)}&singleEvents=true&orderBy=startTime&maxResults=250`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`Calendar fetch failed: ${res.status}`);
+        const data = await res.json();
+        items = Array.isArray(data.items) ? data.items.filter(i => i.status !== 'cancelled') : [];
 
         // filter out past events and handle EVENT items separately
         const nowMs = Date.now();
@@ -801,6 +605,8 @@ async function currentEvents() {
             let text = `${summary}, ${label} (${formatEndDate(end)})`;
             if (/Axolotl/i.test(summary) && desc) {
                 text += ` — ${desc.replace(/\s+/g,' ')} `;
+                li.textContent = text;
+                ul.appendChild(li);
                 return;
             }
             if (/^EVENT\b/i.test(summary)) {
@@ -834,7 +640,9 @@ async function event(ev) {
         const section = document.createElement('div');
         const rawSummary = ev.summary || '';
         const title = rawSummary.replace(/^EVENT\s*/i, '');
-        section.innerHTML = `<h2>${title}</h2>`;
+        const h2 = document.createElement('h2');
+        h2.textContent = title;
+        section.appendChild(h2);
         const desc = ev.description || '';
         if (desc.trim()) {
             const ul = document.createElement('ul');
@@ -1188,7 +996,7 @@ function buildMarkdown() {
                 // default selections do not count 
                 // so only mark categoryHasSelection true if i >= 8 ie 4th challenge or later
                 // this is lazy but in practice works since there will always be at least 4 challenges selected
-                if (i >= 8) {categoryHasSelection = true;}
+                if (input.dataset.text) {categoryHasSelection = true;}
             }
         }
         if (categoryHasSelection) {
@@ -1243,11 +1051,20 @@ function buildMarkdown() {
 
 document.getElementById('exportBtn').addEventListener('click', buildMarkdown);
 
-document.getElementById('copyBtn').addEventListener('click', () => {
+document.getElementById('copyBtn').addEventListener('click', async () => {
     const textarea = document.getElementById('markdownOutput');
-    textarea.select();
-    document.execCommand('copy');
-    alert('Markdown copied to clipboard!');
+    try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(textarea.value);
+        } else {
+            textarea.select();
+            document.execCommand('copy');
+        }
+        alert('Markdown copied to clipboard!');
+    } catch (e) {
+        console.error('copy error', e);
+        alert('Copy failed: ' + e.message);
+    }
 });
 
 function toggleOptionalChallenges() {
@@ -1264,7 +1081,6 @@ document.addEventListener('DOMContentLoaded', () => {
     loadChallenges();
     dailyOps();
     // initialize Google API client (loads the script) and populate atomic shop
-    initGoogleClient().then(() => { try { updateAuthUI(); } catch (e) {} }).catch(() => { try { updateAuthUI(); } catch (e) {} });
     atomicShop();
     currentEvents();
     axolotlRotation();
