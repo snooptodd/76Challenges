@@ -374,7 +374,15 @@ async function dailyOps() {
     const EnemyFaction = ['Pint-Sized Phantoms','Communists','Blood Eagles','Super Mutants','Robots','Scorched','Mothman Cultists','Mole Miners','Aliens','Fanatics','Overgrown'];
     const EnemyMutations1 = ['Elite Enemies', 'Piercing Gaze'];
     const EnemyMutations2 = ['Reflective Skin', 'Volatile', 'Active Camouflage', 'Resilient' ,'Freezing Touch','Toxic Blood','Group Regeneration','Swift-Footed','Blistering Cold: Freezing Touch and Swift-Footed Mutations','Chilling Mend: Freezing Touch and Group Regeneration Mutations','Clouded Toxins: Active Camouflage and Toxic Blood Mutations','Relentless: Resilient and Group Regeneration Mutations','Stinging Frost: Freezing Touch and Toxic Blood Mutations','Swift Stalker: Active Camouflage and Swift-Footed Mutations','Unstable: Volatile and Swift-Footed Mutations','Vaporous: Volatile and Active Camouflage Mutations','Danger Cloud'];
-    function getDaysSinceEpoch() { return Math.floor(Date.now() / 1000 / (24 * 60 * 60)); }
+    function getDaysSinceEpoch() {
+        // Game days roll over at 12:00 Eastern, not UTC midnight, so use the
+        // Eastern game-day number for even/odd checks (e.g. mutation sets).
+        const now = new Date();
+        const etNow = new Date(now.toLocaleString('en-US', { timeZone: 'America/New_York' }));
+        const gameDate = new Date(etNow);
+        if (etNow.getHours() < 12) gameDate.setDate(gameDate.getDate() - 1);
+        return Math.floor(Date.UTC(gameDate.getFullYear(), gameDate.getMonth(), gameDate.getDate()) / 86400000);
+    }
     const dayOdd = getDaysSinceEpoch() % 2;
 
     // Create datalists for these options inside the existing `Datalists` container
