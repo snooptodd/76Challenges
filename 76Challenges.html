@@ -38,7 +38,12 @@
 </div>
 
 <script>
-// Google Calendar API key (calendars are read-only/public)
+// Google Calendar API key (browser key). Calendars are public/read-only, and an
+// API key alone cannot write to a calendar (writes require OAuth), so the abuse
+// risk is quota/billing. This key MUST be restricted in Google Cloud Console:
+// API restrictions = Calendar API only; application restrictions = HTTP
+// referrers for this site (snooptodd.github.io/*, plus localhost for dev);
+// and set quota/billing alerts.
 const GAPI_API_KEY = 'AIzaSyD2wJYJTZjm-cEFIFJa3zu3oZIQxVREiw4';
 
 // Helper: format an event end date as dMonYYYY (e.g. 3Nov1999)
@@ -539,9 +544,7 @@ async function currentEvents() {
     // // if the event summary contains "Axolotl" then include the discription after the summary.
     // // if the event summary starts with "EVENT" then call the event function with the data of the event.
 
-    //client ID and API key from the Developer Console.
-    const CLIENT_ID = '1003932562826-to5gbs5u7flo1jik55mijep1h2tpv2k3.apps.googleusercontent.com';
-    const API_KEY = 'AIzaSyD2wJYJTZjm-cEFIFJa3zu3oZIQxVREiw4';
+    // Calendar ID (public group calendar). API key: see GAPI_API_KEY at top of script.
     const CALENDAR_ID = '677a43e0ffb5d922130f03876fe8c0bea6cb2fa558a7f50574cbbaa75564c74e@group.calendar.google.com';
 
     try {
@@ -559,7 +562,7 @@ async function currentEvents() {
         const timeMax = endOfToday;
 
         let items = [];
-        const url = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(CALENDAR_ID)}/events?key=${API_KEY}&timeMin=${encodeURIComponent(timeMin)}&timeMax=${encodeURIComponent(timeMax)}&singleEvents=true&orderBy=startTime&maxResults=250`;
+        const url = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(CALENDAR_ID)}/events?key=${GAPI_API_KEY}&timeMin=${encodeURIComponent(timeMin)}&timeMax=${encodeURIComponent(timeMax)}&singleEvents=true&orderBy=startTime&maxResults=250`;
         const res = await fetch(url);
         if (!res.ok) throw new Error(`Calendar fetch failed: ${res.status}`);
         const data = await res.json();
