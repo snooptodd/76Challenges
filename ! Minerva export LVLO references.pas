@@ -22,63 +22,161 @@
 }
 unit UserScript;
 
-var // Initialize variables
+const
+  MinervaFormID = $005FFDEB;
+  TargetFileName = 'SeventySix.esm';
+  DefaultExportDir = '\\doc\todd\src\76Challenges';
+
+var
   slExport: TStringList;
-  currentItemEDID, filename, value, Minerva_Inventory_ListID, FULLname, GoldBullionValue, GoldBullionValueGLOB, s, valueType, formid: string;
-  Minerva_LeveledListEntries, Minerva_CurrentLeveledListEntry, Minerva_CurrentLeveledListRecord, Minerva_CurrentLVLO, Minerva_CurrentReference : IInterface;
-  Minerva_Inventory_LeveledListEntries, Minerva_Inventory_currentLeveledListEntry, Minerva_Inventory_currentLeveledListRecord, Minerva_Inventory_currentLVLO, Minerva_Inventory_currentReference : IInterface;
-  i, j: integer;
+  bProcessed: boolean;
 
 function Initialize: integer;
 begin
+  Result := 0;
+  bProcessed := False;
   slExport := TStringList.Create;
 end;
 
-function Process(e: IInterface): integer;
+function FindMinervaRecord(e: IInterface): IInterface;
+var
+  i: integer;
+  f, rec: IInterface;
 begin
-  formid := IntToHex(FixedFormID(e),8);
-  // filename := EditorID(e); // Get EDID for filename
-  // slExport.Add(IntToHex(FormID(e) and $FFFFFF, 8) + ',' + EditorID(e)); // Add selected record's FormID & EDID to top of CSV
-  // slExport.Add('FormID,EDID,FULL'); //Row headers
-  Minerva_LeveledListEntries := ElementByPath(e, 'Leveled List Entries'); // Get array of Leveled List entries https://ptb.discord.com/channels/471930020454072348/483466910571167746/1101658577023803442
-  for i := 0 to ElementCount(Minerva_LeveledListEntries) - 1 do begin // For each FormID entry
-    // Minerva main record '005FFDEB'
-    // LVLI \ Leveled List Entries \ Leveled List Entry \ LVLO - LVLO \ Reference
-    Minerva_CurrentLeveledListEntry := ElementByIndex(Minerva_LeveledListEntries, i); // Grab i'th Leveled list Entry
-    Minerva_CurrentLVLO := ElementBySignature(Minerva_CurrentLeveledListEntry,'LVLO');
-    Minerva_CurrentReference := ElementByName(Minerva_CurrentLVLO,'Reference');
-    Minerva_CurrentLeveledListRecord := LinksTo(Minerva_CurrentReference); // Get referenced record's mainRecordElement
-    // this should be the LVLO/reference that is in the i'th Leveled list entry
-    Minerva_Inventory_LeveledListEntries := ElementByPath(Minerva_CurrentLeveledListRecord, 'Leveled List Entries'); // Get array of Leveled List entries https://ptb.discord.com/channels/471930020454072348/483466910571167746/1101658577023803442
-    for j := 0 to ElementCount(Minerva_Inventory_LeveledListEntries) - 1 do begin // For each FormID entry
-      // Minerva linked records ( ie BS02_SpecialVendor_Minerva_LLS_GoldVendor_01 [LVLI:00602235] )
-      // LVLI \ Leveled List Entries \ Leveled List Entry \ LVLO - LVLO \ Reference
-      Minerva_Inventory_currentLeveledListEntry := ElementByIndex(Minerva_Inventory_LeveledListEntries, j); // Grab i'th Leveled list Entry
-      Minerva_Inventory_currentLVLO := ElementBySignature(Minerva_Inventory_currentLeveledListEntry,'LVLO');
-      Minerva_Inventory_currentReference := ElementByName(Minerva_Inventory_currentLVLO,'Reference');
-      Minerva_Inventory_currentLeveledListRecord := LinksTo(Minerva_Inventory_currentReference); // Get referenced record's mainRecordElement
-      // this should be the LVLO/reference that is in the i'th Leveled list entry
-      // W05_Recipe_Armor_SecretService_ArmLeft_GoldVendor "Plan: Secret Service Left Arm" [BOOK:0059D543]
-      //LVLI \ Leveled List Entries \ Leveled List Entry \ Conditions \ Condition \ CTDA - CTDA \ Comparison Value
-      //Minerva_Inventory_ListID := GetElementEditValues(ElementBySignature(ElementByName(ElementByName(Minerva_CurrentLeveledListEntry,'Conditions'),'Condition'),'CTDA'),'Comparison Value'); 
-      Minerva_Inventory_ListID := delete(GetElementEditValues(Minerva_CurrentLeveledListRecord, 'EDID'),1,42); //BS02_SpecialVendor_Minerva_LLS_GoldVendor_01 => 01
-      // "Plan: " is removed by the delete it really should be a replace but i dont feel like doing that in pascal
-      FULLname := GetElementEditValues(Minerva_Inventory_currentLeveledListRecord , 'FULL');
-      if pos('Plan:',FULLname) = 1 then
-        FULLname := delete(FULLname,1,6);
-      GoldBullionValue :=  GetElementEditValues(ElementBySignature(Minerva_Inventory_currentLeveledListRecord, 'DATA'), 'Value');
-      GoldBullionValueGLOB := GetElementEditValues(LinksTo(ElementBySignature(Minerva_Inventory_currentLeveledListRecord, 'BVGO')), 'FLTV');
-      s := '';
-      if pos('M',Minerva_Inventory_ListID) = 0 then begin // if this is not a 'big' sale add to s
-        // if GoldBullionValueGLOB has a value then that is used for the gold value of the item
-        if GoldBullionValueGLOB = '' then 
-          s := Minerva_Inventory_ListID + '|' + FULLname + '|' + GoldBullionValue
-        else 
-          s := Minerva_Inventory_ListID + '|' + FULLname + '|' + StringReplace(GoldBullionValueGLOB,'.000000','',[rfReplaceAll, rfIgnoreCase]);
-        AddMessage(s);
-        slExport.add(s);
+  Result := nil;
+  for i := 0 to FileCount - 1 do begin
+    f := FileByIndex(i);
+    if LowerCase(GetFileName(f)) = LowerCase(TargetFileName) then begin
+      rec := RecordByFormID(f, MinervaFormID, False);
+      if Assigned(rec) then begin
+        Result := WinningOverride(rec);
+        Exit;
       end;
     end;
+  end;
+
+  if FileCount > 0 then begin
+    rec := RecordByFormID(FileByIndex(0), MinervaFormID, False);
+    if Assigned(rec) then begin
+      Result := WinningOverride(rec);
+      Exit;
+    end;
+  end;
+
+  if Assigned(e) and (Signature(e) = 'LVLI') then
+    Result := WinningOverride(e);
+end;
+
+function ExtractListID(listRecord: IInterface): string;
+var
+  edid: string;
+  p: integer;
+begin
+  edid := GetElementEditValues(listRecord, 'EDID');
+  p := Pos('GoldVendor_', edid);
+  if p > 0 then
+    Result := Copy(edid, p + Length('GoldVendor_'), Length(edid))
+  else
+    Result := Copy(edid, 43, Length(edid));
+end;
+
+procedure ExportInventoryEntries(listRecord: IInterface; listID: string; depth: integer);
+var
+  entries, entry, ref, itemRecord, bvgoEl, globRecord, fltvEl: IInterface;
+  j: integer;
+  itemName, bullionVal, line: string;
+begin
+  if (not Assigned(listRecord)) or (depth > 10) then
+    Exit;
+
+  entries := ElementByPath(listRecord, 'Leveled List Entries'); // Get array of Leveled List entries https://ptb.discord.com/channels/471930020454072348/483466910571167746/1101658577023803442
+  if not Assigned(entries) then
+    Exit;
+
+  for j := 0 to ElementCount(entries) - 1 do begin // For each FormID entry
+    // Minerva linked records ( ie BS02_SpecialVendor_Minerva_LLS_GoldVendor_01 [LVLI:00602235] )
+    // LVLI \ Leveled List Entries \ Leveled List Entry \ LVLO - LVLO \ Reference
+    entry := ElementByIndex(entries, j); // Grab j'th Leveled list Entry
+    ref := ElementByPath(entry, 'LVLO\Reference');
+    if not Assigned(ref) then
+      Continue;
+    itemRecord := LinksTo(ref); // Get referenced record's mainRecordElement
+    if not Assigned(itemRecord) then
+      Continue;
+    itemRecord := WinningOverride(itemRecord);
+
+    // Recurse if a sub-entry is another leveled list
+    if Signature(itemRecord) = 'LVLI' then begin
+      ExportInventoryEntries(itemRecord, listID, depth + 1);
+      Continue;
+    end;
+
+    // this should be the LVLO/reference that is in the j'th Leveled list entry
+    // W05_Recipe_Armor_SecretService_ArmLeft_GoldVendor "Plan: Secret Service Left Arm" [BOOK:0059D543]
+    itemName := GetElementEditValues(itemRecord, 'FULL');
+    if Pos('Plan: ', itemName) = 1 then
+      itemName := StringReplace(itemName, 'Plan: ', '', [rfIgnoreCase])
+    else if Pos('Plan:', itemName) = 1 then
+      itemName := StringReplace(itemName, 'Plan:', '', [rfIgnoreCase]);
+
+    // if BVGO has a GLOB FLTV value then that is used for the gold value of the item
+    bullionVal := '';
+    bvgoEl := ElementBySignature(itemRecord, 'BVGO');
+    if Assigned(bvgoEl) then begin
+      globRecord := LinksTo(bvgoEl);
+      if Assigned(globRecord) then begin
+        globRecord := WinningOverride(globRecord);
+        fltvEl := ElementBySignature(globRecord, 'FLTV');
+        if Assigned(fltvEl) then
+          bullionVal := IntToStr(Round(GetNativeValue(fltvEl)));
+      end;
+    end;
+    if bullionVal = '' then
+      bullionVal := GetElementEditValues(itemRecord, 'DATA\Value');
+
+    line := listID + '|' + itemName + '|' + bullionVal;
+    AddMessage(line);
+    slExport.Add(line);
+  end;
+end;
+
+function Process(e: IInterface): integer;
+var
+  rootRecord, entries, entry, ref, subListRecord: IInterface;
+  i: integer;
+  listID: string;
+begin
+  Result := 0;
+  if bProcessed then
+    Exit;
+
+  rootRecord := FindMinervaRecord(e);
+  if (not Assigned(rootRecord)) or (Signature(rootRecord) <> 'LVLI') then
+    Exit;
+
+  bProcessed := True;
+  entries := ElementByPath(rootRecord, 'Leveled List Entries'); // Get array of Leveled List entries https://ptb.discord.com/channels/471930020454072348/483466910571167746/1101658577023803442
+  if not Assigned(entries) then
+    Exit;
+
+  for i := 0 to ElementCount(entries) - 1 do begin // For each FormID entry
+    // Minerva main record '005FFDEB'
+    // LVLI \ Leveled List Entries \ Leveled List Entry \ LVLO - LVLO \ Reference
+    entry := ElementByIndex(entries, i); // Grab i'th Leveled list Entry
+    ref := ElementByPath(entry, 'LVLO\Reference');
+    if not Assigned(ref) then
+      Continue;
+    subListRecord := LinksTo(ref); // Get referenced record's mainRecordElement
+    if not Assigned(subListRecord) then
+      Continue;
+    subListRecord := WinningOverride(subListRecord);
+
+    listID := ExtractListID(subListRecord); // BS02_SpecialVendor_Minerva_LLS_GoldVendor_01 => 01
+    if Pos('M', listID) <> 0 then // if this is a 'big' sale skip it
+      Continue;
+
+    // this should be the LVLO/reference that is in the i'th Leveled list entry
+    ExportInventoryEntries(subListRecord, listID, 0);
   end;
 end;
 
@@ -87,12 +185,15 @@ var
   dlgSave: TSaveDialog;
   ExportFileName: string;
 begin
+  Result := 0;
   if slExport.Count <> 0 then begin
+    slExport.Sort;
     dlgSave := TSaveDialog.Create(nil);
     try
       dlgSave.Options := dlgSave.Options + [ofOverwritePrompt];
       dlgSave.Filter := 'text (*.txt)|*.txt';
-      dlgSave.InitialDir := '\\doc\todd\src\76Challenges';
+      if DirectoryExists(DefaultExportDir) then
+        dlgSave.InitialDir := DefaultExportDir;
       dlgSave.FileName := 'dmp_minerva.txt';
       if dlgSave.Execute then begin
         ExportFileName := dlgSave.FileName;
@@ -103,7 +204,8 @@ begin
       dlgSave.Free;
     end;
   end;
-  slExport.Free;
+  if Assigned(slExport) then
+    slExport.Free;
 end;
 
 end.

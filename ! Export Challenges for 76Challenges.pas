@@ -6,188 +6,194 @@
 unit UserScript;
 
 const
-  // skip those records
+  // skip those records (used in fallback mode if CHAL group is not found)
   sRecordsToSkip = 'REFR,PGRD,PHZD,ACHR,NAVM,NAVI,LAND';
+  DefaultExportDir = '\\doc\todd\src\76Challenges';
 
 var
-  slExport, slTemp, elementFullName,FullName, elementChallengeFrequency, elementRequiredCount, elementFlair, elementReward, elementReward2, formid: TStringList;
-  sScore : integer;
-  L0, L1, L2, L3, L4, L5, L6, L7: IInterface;
+  slExport: TStringList;
+  bAutoProcessed, bTriedAutoScan: boolean;
 
 function Initialize: integer;
 begin
+  Result := 0;
+  bAutoProcessed := False;
+  bTriedAutoScan := False;
   slExport := TStringList.Create;
+  slExport.Sorted := True;
+  slExport.Duplicates := dupIgnore;
+end;
+
+function GetChallengeFlair(edid: string): string;
+begin
+  if Pos('_Halloween_', edid) <> 0 then
+    Result := '🎃'
+  else if Pos('Pitt_Challenge_', edid) <> 0 then
+    Result := '🪓'
+  else if (Pos('_Love_', edid) <> 0) or (Pos('_Valentines_', edid) <> 0) then
+    Result := '❤️'
+  else if Pos('_ST_Patrick_', edid) <> 0 then
+    Result := '☘️'
+  else if Pos('_Easter', edid) <> 0 then
+    Result := '🐰'
+  else if Pos('BoS_Challenge_', edid) <> 0 then
+    Result := '⛈️'
+  else if Pos('_RECURRING_', edid) <> 0 then
+    Result := '🔁'
+  else if Pos('_Expeditions_', edid) <> 0 then
+    Result := '🗺️'
+  else if Pos('_GoldStar', edid) <> 0 then
+    Result := '⭐'
+  else if Pos('_SummerCamp_', edid) <> 0 then
+    Result := '🏕️'
+  else if Pos('_Birthday_', edid) <> 0 then
+    Result := '🎂'
+  else if Pos('_Week1', edid) <> 0 then
+    Result := 'Week1'
+  else if Pos('_Week2', edid) <> 0 then
+    Result := 'Week2'
+  else
+    Result := '';
+end;
+
+function GetChallengeScoreReward(rec: IInterface): string;
+var
+  rewards, rewardEntry, dnamEl, gmrwRec, rewardsList, listEntry, qrcxEl, globRec, fltvEl: IInterface;
+  i, j: integer;
+begin
+  Result := '';
+  // get 'Rewards' -> 'reward' -> DNAM (GMRW) -> 'Rewards List' -> 'reward' -> QRCX (GLOB) -> FLTV
+  rewards := ElementByName(rec, 'Rewards');
+  if not Assigned(rewards) then
+    Exit;
+
+  for i := 0 to ElementCount(rewards) - 1 do begin
+    rewardEntry := ElementByIndex(rewards, i);
+    dnamEl := ElementBySignature(rewardEntry, 'DNAM');
+    if not Assigned(dnamEl) then
+      Continue;
+    gmrwRec := LinksTo(dnamEl);
+    if not Assigned(gmrwRec) then
+      Continue;
+    gmrwRec := WinningOverride(gmrwRec);
+
+    rewardsList := ElementByName(gmrwRec, 'Rewards List');
+    if not Assigned(rewardsList) then
+      Continue;
+
+    for j := 0 to ElementCount(rewardsList) - 1 do begin
+      listEntry := ElementByIndex(rewardsList, j);
+      qrcxEl := ElementBySignature(listEntry, 'QRCX');
+      if not Assigned(qrcxEl) then
+        Continue;
+      globRec := LinksTo(qrcxEl);
+      if not Assigned(globRec) then
+        Continue;
+      globRec := WinningOverride(globRec);
+      fltvEl := ElementBySignature(globRec, 'FLTV');
+      if Assigned(fltvEl) then begin
+        Result := IntToStr(Round(GetNativeValue(fltvEl)));
+        Exit;
+      end;
+    end;
+  end;
+end;
+
+procedure ProcessRecord(e: IInterface);
+var
+  edid, formid, fullName, requiredCount, challengeFrequency, flair, reward, reward2, line: string;
+begin
+  if not Assigned(e) then
+    Exit;
+  if Pos(Signature(e), sRecordsToSkip) <> 0 then
+    Exit;
+
+  edid := EditorID(e);
+  // ackually i only want score challenges. everything else is handled elsewhere.
+  if Pos('SCORE_', edid) <> 1 then
+    Exit;
+
+  challengeFrequency := GetElementEditValues(e, 'CNAM');
+  // if challengeFrequency is not 'Daily', 'Weekly', 'Monthly' or 'Event', then skip it
+  if (Pos('Daily', challengeFrequency) = 0) and
+     (Pos('Weekly', challengeFrequency) = 0) and
+     (Pos('Monthly', challengeFrequency) = 0) and
+     (Pos('Event', challengeFrequency) = 0) then begin
+    AddMessage('Skipping ' + edid + ' with frequency ' + challengeFrequency);
+    Exit;
+  end;
+
+  formid := IntToHex(FixedFormID(e), 8);
+  fullName := GetElementEditValues(e, 'FULL');
+  requiredCount := GetElementEditValues(e, 'TNAM');
+  reward := GetElementEditValues(e, 'MNAM');
+  reward2 := GetChallengeScoreReward(e);
+  flair := GetChallengeFlair(edid);
+
+  if Pos('00843ECA', formid) <> 0 then
+    reward := '⭐⭐⭐⭐📦';
+
+  line := fullName + '|' + requiredCount + '|' + challengeFrequency + '|' + flair + '|' + reward + reward2 + '|' + formid;
+  slExport.Add(line);
+  AddMessage(edid);
+end;
+
+procedure ProcessGroup(grp: IInterface);
+var
+  i: integer;
+  child: IInterface;
+begin
+  if not Assigned(grp) then
+    Exit;
+
+  for i := 0 to ElementCount(grp) - 1 do begin
+    child := ElementByIndex(grp, i);
+    if ElementType(child) = etGroupRecord then
+      ProcessGroup(child)
+    else if (ElementType(child) = etMainRecord) and IsWinningOverride(child) then
+      ProcessRecord(child);
+  end;
 end;
 
 function Process(e: IInterface): integer;
+var
+  fIdx: integer;
+  f, grp: IInterface;
 begin
-  if Pos(Signature(e), sRecordsToSkip) <> 0 then
-    Exit;
-  
-  // This was soo simple. Why did they have to break you?
-  // if (Pos('ATX_DE2023_', EditorID(e)) + Pos('SCORE_', EditorID(e))) <> 1 then
-  // ackually i only want score challenges. everything else is handled elsewhere. 
-  
-  if (Pos('SCORE_', EditorID(e))) <> 1 then
+  Result := 0;
+  if bAutoProcessed then
     Exit;
 
-  //if Pos('Epic - ',GetElementEditValues(e, 'FULL')) = 1 then
-  //begin
-  //  if pos('Weekly',GetElementEditValues(e, 'CNAM') = 1 then
-  //    sScore := 1500
-  //  else
-  //    sScore := 400;
-  //end; 
-
-  // if Pos('_SUB_', EditorID(e)) <> 0 then
-  //   Exit;
-  // if Pos('Sub_', EditorID(e)) <> 0 then
-  //  Exit;
-  // if Pos('zzz', EditorID(e)) = 1 then
-  //  Exit;
-  // if Pos('POST', EditorID(e)) = 1 then
-  //  Exit;
-  // if Pos('CUT', EditorID(e)) = 1 then
-  //  Exit;
-  // if Pos('ATX_DE2021_', EditorID(e)) = 1 then
-  //  Exit;
-  // if Pos('ATX_DE2022_', EditorID(e)) = 1 then
-  //  Exit;
-  // if Pos('ATX_DE2023_', EditorID(e)) = 1 then
-  //  Exit;
-  // if Pos('ATX_DE2024_', EditorID(e)) = 1 then
-  //  Exit;
-  // if Pos('TEST', EditorID(e)) = 1 then
-  //  Exit;
-  // if Pos('ZZZ', EditorID(e)) = 1 then
-  //  Exit;
-  // if Pos('ATOMS_', EditorID(e)) = 1 then
-  //  Exit;
-  
-
-  formid := IntToHex(FixedFormID(e),8);
-  elementFullName := GetElementEditValues(e, 'FULL');
-  // if (Pos(': ',elementFullName)) > 0 then
-  //   FullName := RightStr(elementFullName,StrLen(elementFullName)-Pos(': ',elementFullName)-1)
-  // else
-    FullName := elementFullName;
-  
-  elementRequiredCount := GetElementEditValues(e, 'TNAM');
-  elementChallengeFrequency := GetElementEditValues(e, 'CNAM');
-  elementReward := GetElementEditValues(e, 'MNAM');
-  // elementChallengeCategory := GetElementEditValues(e, 'ENAM');
-  // // need to check if sub challenges exist and get their info and somehow link it all together
-  // elementSCFL := ElementBySignature(e, 'SCFL'); // get 'SubChallenge completion List' element
-  // elementSCFL_link := LinksTo(elementSCFL); // open the flst
-  // // get FormIDs of all challenges in the flst
-  // numSubChallenges := ElementCount(ElementByPath(elementSCFL_link, 'FormIDs'));
-
-
-  // if elementChallengeFrequency is not 'Daily', 'Weekly', 'Monthly' or 'Event', then skip it
-  if (Pos('Daily', elementChallengeFrequency) = 0) and
-     (Pos('Weekly', elementChallengeFrequency) = 0) and
-     (Pos('Monthly', elementChallengeFrequency) = 0) and
-     (Pos('Event', elementChallengeFrequency) = 0) then begin
-     AddMessage('Skipping ' + EditorID(e) + ' with frequency ' + elementChallengeFrequency);
-     Exit;
+  if not bTriedAutoScan then begin
+    bTriedAutoScan := True;
+    for fIdx := 0 to FileCount - 1 do begin
+      f := FileByIndex(fIdx);
+      grp := GroupBySignature(f, 'CHAL');
+      if not Assigned(grp) then
+        Continue;
+      bAutoProcessed := True;
+      ProcessGroup(grp);
+    end;
+    if bAutoProcessed then
+      Exit;
   end;
 
-  // get 'rewards' element ElementByName(e,'Rewards')
-  // get 'reward' child element ElementByName(rewards, 'reward') 
-  // get 'DNAM' child element ElementBySignature(reward, 'DNAM')
-  // open reward element (GMRW) LinksTo(DNAM)
-  // do it all over again for QRCX to get GLOB
-  // get FLTV from GLOB GetElementeditValues(GLOB,'FLTV')
-  // we should have our scrip value for this challenge
-  L0 := ElementByName(e,'Rewards');
-  L1 := ElementByName(L0,'reward');
-  L2 := LinksTo(ElementBySignature(L1, 'DNAM'));
-  L3 := ElementByName(L2,'Rewards List');
-  L4 := ElementByName(L3,'reward');
-  L5 := LinksTo(ElementBySignature(L4, 'QRCX'));
-  L6 := GetElementeditValues(L5,'FLTV');
-
-  elementReward2 := StringReplace(L6,'.000000','',[rfReplaceAll, rfIgnoreCase]);
-
-  if Pos('_Halloween_', EditorID(e)) <> 0 then
-    elementFlair := '🎃' 
-
-  else if Pos('Pitt_Challenge_', EditorID(e)) <> 0 then
-    elementFlair := '🪓' 
-
-  else if Pos('_Love_', EditorID(e)) <> 0 then
-    elementFlair := '❤️' 
-  
-  else if Pos('_Valentines_', EditorID(e)) <> 0 then
-    elementFlair := '❤️' 
-
-  else if Pos('_ST_Patrick_', EditorID(e)) <> 0 then
-    elementFlair := '☘️' 
-
-  else if Pos('_Easter', EditorID(e)) <> 0 then
-    elementFlair := '🐰' 
-
-  else if Pos('BoS_Challenge_', EditorID(e)) <> 0 then
-    elementFlair := '⛈️' 
-
-  else if Pos('_RECURRING_', EditorID(e)) <> 0 then
-    elementFlair := '🔁' 
-
-  else if Pos('_Expeditions_', EditorID(e)) <> 0 then
-    elementFlair := '🗺️' 
-
-  else if Pos('_GoldStar', EditorID(e)) <> 0 then
-    elementFlair := '⭐' 
-
-  else if Pos('_SummerCamp_', EditorID(e)) <> 0 then
-    elementFlair := '🏕️'
-  
-  else if Pos('_Birthday_', EditorID(e)) <> 0 then
-    elementFlair := '🎂' 
-  
-  else if Pos('_Week1', EditorID(e)) <> 0 then
-    elementFlair := 'Week1' 
-    
-  else if Pos('_Week2', EditorID(e)) <> 0 then
-    elementFlair := 'Week2' 
-  
-  else if Pos('event', elementChallengeFrequency) <> 0 then
-    elementFlair := '' 
-  
-  else
-    elementFlair := '';
-  
-  if Pos('00843ECA', formid) <> 0 then
-    elementReward := '⭐⭐⭐⭐📦';
-
-  slTemp := FullName + '|' + elementRequiredCount + '|' + elementChallengeFrequency + '|' + elementFlair + '|' + elementReward + elementReward2 + '|' + formid;
-
-  slExport.add(slTemp);
-  //AddMessage(slTemp);
-  AddMessage(EditorID(e));
-  formid := '';
-  FullName := '';
-  elementChallengeFrequency := '';
-  elementRequiredCount := '';
-  elementFlair := '';
-  elementReward := '';
-  elementReward2 := '';
-
+  ProcessRecord(e);
 end;
-
 
 function Finalize: integer;
 var
   dlgSave: TSaveDialog;
   ExportFileName: string;
 begin
+  Result := 0;
   if slExport.Count <> 0 then begin
-    //slExport.Sort;
     dlgSave := TSaveDialog.Create(nil);
     try
       dlgSave.Options := dlgSave.Options + [ofOverwritePrompt];
       dlgSave.Filter := 'text (*.txt)|*.txt';
-      dlgSave.InitialDir := '\\doc\todd\src\76Challenges';
+      if DirectoryExists(DefaultExportDir) then
+        dlgSave.InitialDir := DefaultExportDir;
       dlgSave.FileName := 'dmp_challenges.txt';
       if dlgSave.Execute then begin
         ExportFileName := dlgSave.FileName;
@@ -198,7 +204,8 @@ begin
       dlgSave.Free;
     end;
   end;
-  slExport.Free;
+  if Assigned(slExport) then
+    slExport.Free;
 end;
 
 
